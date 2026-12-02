@@ -1,6 +1,6 @@
 """Generates the GM shop (NPC 50100) for L2_Bot_Build: multisells + merchant html, NG/D/C gear only.
 Source: the server datapack (kb/source/datapack.zip unpacked). Only items that a vanilla NPC shop sells
-(buylists 30xxxxx-32xxxxx) or a recipe produces; no SA, no hair accessories, no fishing rods.
+(buylists 30xxxxx-32xxxxx) or a recipe produces, plus permanent D/C dual swords; no SA, no hair accessories, no fishing rods.
 Price = half the item's reference price (PRICE_FACTOR, user 30.10: bots and players can afford sets, jewels and weapons
 up to C grade; the bots pay the same - AiData.Gear.gmPrice). Plus a page of plain spiritshots No grade - C (SHOTS; Core 15.11: soulshots
 and blessed spiritshots are free for the bots and not sold to players - kb/tools/gen_economy.py GM_SHOTS keeps their reference prices).
@@ -42,7 +42,7 @@ def group(d):
         two = b == 'lrhand'
         return {('SWORD', False): 'Swords 1H', ('SWORD', True): 'Swords 2H', ('BLUNT', False): 'Blunts 1H', ('BLUNT', True): 'Blunts 2H',
                 ('DAGGER', False): 'Daggers', ('BOW', True): 'Bows', ('POLE', True): 'Polearms', ('DUALFIST', True): 'Fists',
-                ('ETC', False): 'Magic books'}.get((wt, two))
+                ('ETC', False): 'Magic books', ('DUAL', True): 'Dual Swords'}.get((wt, two))
     if b in JEWEL: return 'Jewels'
     if b == 'lhand': return 'Shields'
     at = d.get('armor_type')
@@ -52,7 +52,7 @@ def group(d):
     return None
 
 ORDER = ['Swords 1H', 'Swords 2H', 'Blunts 1H', 'Blunts 2H', 'Daggers', 'Bows', 'Polearms', 'Fists', 'Magic books',
-         'Heavy armor', 'Light armor', 'Robes', 'Helmets, gloves, boots', 'Shields', 'Jewels']
+         'Heavy armor', 'Light armor', 'Robes', 'Helmets, gloves, boots', 'Shields', 'Jewels', 'Dual Swords']
 GRADES = [('NONE', 'No grade'), ('D', 'D grade'), ('C', 'C grade')]
 shop = {}
 for i, d in items.items():
@@ -61,8 +61,9 @@ for i, d in items.items():
     if g not in ('NONE', 'D', 'C'): continue
     if d.get('is_tradable') == 'false' or d.get('is_sellable') == 'false' or d.get('is_questitem') == 'true': continue
     if d.get('for_npc') == 'true': continue  # Core 07.11: pet weapons / armor (Canines, Wolf's / Hatchling's armor) are not for players.
-    if '*' in d['name'] or ' - ' in d['name']: continue
-    if i not in sold and i not in crafted: continue
+    dual = g in ('D', 'C') and d.get('weapon_type') == 'DUAL' and '*' in d['name']
+    if ' - ' in d['name'] or ('*' in d['name'] and not dual): continue
+    if i not in sold and i not in crafted and not dual: continue
     price = int(int(d.get('price') or 0) * PRICE_FACTOR)
     grp = group(d)
     if price <= 0 or grp is None: continue
